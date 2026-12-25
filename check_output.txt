@@ -1,0 +1,16 @@
+MANIFEST_OK: 36 files SHA-256 verified
+SOURCE_AUDIT_OK: original LAM (13 C2, 3 C1, 3 ~C1, 1 NONE[I]) + inverted C-term confirmed; Fixed LAM/SIG/MAS exact vs CALVADOS2
+ORIG_AUDIT_OK: clean=63/64, blowups=1/64 (task=15 I=0.050M), max|Tkin-T_LM|=0.080 K
+FIXED_AUDIT_OK: clean=64/64, overflow=0, mean(Tkin-T_LM)=+0.301 K, max|Tkin-T_LM|=4.331 K
+SAXS_CHECK_OK: Hst5(pH7.5,0.15M,293K) Rg=1.3419 nm vs Pesce2023 Guinier 1.3668 nm
+FD_NVE_INIT_OK: max|F_fd-F|=5.105e-08, NVE_drift=3.460e-03 kJ/mol, init200_min_r=0.5000 nm
+TAMPER_REJECTED T1_Rg_rms_Lagrange_+5pct: fx[0] I=0.15: Lagrange Rg_rms=3.75642 vs reported=3.94424
+TAMPER_REJECTED T2_Pq0_Guinier_-3pct: fx[0] I=0.15: P(0.05)=0.95869 vs Guinier 0.98824
+TAMPER_REJECTED T3_net_charge_HH_+0.5e: fx[2] I=0.01: net_charge=0.433 vs pred=-0.06698
+TAMPER_REJECTED T4_nu_fit_OLS_+0.05: fx[1] I=0.15: nu_fit=0.67444 vs pred=0.62444
+TAMPER_REJECTED T5_T_kinetic_BAOAB_+15K: fx[0] I=0.15: T_kin=306.884 vs BAOAB pred=292.588 (diff=+14.296 > 5.0)
+TAMPER_REJECTED T6_Rh_nygaard_+0.2nm: fx[0] I=0.15: Rh_nygaard=3.69302 vs pred=3.49302
+TAMPER_REJECTED T7_Hst5_salt_trend_flip: fx[1] I=0.01: hist mean 1.3771 vs Rg=1.2652
+TAMPER_REJECTED T8_debye_length_+5pct: fx[0] I=0.05: debye_length_nm=1.4323050000000002 vs pred=1.36410
+TAMPER_SUMMARY: 8/8 rejected
+VERIFICATION_PASSED
