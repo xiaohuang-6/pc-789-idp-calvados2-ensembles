@@ -52,7 +52,7 @@ One bead per residue, BAOAB Langevin dynamics (Leimkuhler & Matthews 2013) with 
 
 ## 4. Corrected Fixed-Step Run Protocol
 
-All 16 tasks × 4 ionic strengths (`64` conditions, `8` independent replicas/condition) were rerun deterministically with `solve_fixed.cpp` (`OMP_NUM_THREADS=8`, $\Delta t = 10\text{ fs}$, $\gamma = 0.01\text{ ps}^{-1}$, sampling every 100 steps, $P(q)$ every 20 samples, 8 equal production blocks for stationarity tracking):
+All 16 tasks × 4 ionic strengths (`64` conditions, `8` independent replicas/condition) were rerun deterministically with `solve_fixed.cpp` (compiled on NERSC Perlmutter, x86-64 AMD EPYC 7713, using **`g++ (SUSE Linux) 14.3.0`** [`gcc-native/14`]; see Section 9 for the GCC 13/14-safe `-fno-tree-vectorize` build command), `OMP_NUM_THREADS=8`, $\Delta t = 10\text{ fs}$, $\gamma = 0.01\text{ ps}^{-1}$, sampling every 100 steps, $P(q)$ every 20 samples, 8 equal production blocks for stationarity tracking:
 
 - `Hst5` (task 1, `N = 24`): `eq = 200,000` (2 ns), `prod = 1,800,000` (18 ns/rep = 144 ns/condition).
 - `EK50` (tasks 2–13, `N = 50`): `eq = 200,000` (2 ns), `prod = 400,000` (4 ns/rep = 32 ns/condition).
@@ -164,25 +164,25 @@ Across the 63 non-blow-up conditions: median $|\Delta R_g / R_g^{\mathrm{orig}}|
 
 ## 7. Comparison with Verified Literature and Experimental Data
 
-1. **Histatin 5 SAXS at 293 K (`Pesce & Lindorff-Larsen 2023`, *J. Phys. Chem. B* 127:6277–6286, `doi:10.1021/acs.jpcb.3c01862`; data `KULL-Centre/_2023_Pesce_Hst5`, `SAXS_exp/saxs_293K.txt.bift`, commit `020207093134d421cc94df9a72f4720cd38b9f59`, pH 7.5, $I \approx 0.150\text{ M}$):**
+1. **Histatin 5 (`Hst5`) — in-sample consistency check** (in CALVADOS2 training set, Table 1 of Tesei & Lindorff-Larsen 2023, `doi:10.12688/openreseurope.14967.2`: 293 K, $c_s = 0.15\text{ M}$, pH 7.5, $R_g = 1.38 \pm 0.05\text{ nm}$, ref. 45 [Jephthah et al. 2019]; also compared against Pesce & Lindorff-Larsen 2023, *J. Phys. Chem. B* 127:6277–6286, `doi:10.1021/acs.jpcb.3c01862`; data `KULL-Centre/_2023_Pesce_Hst5`, `SAXS_exp/saxs_293K.txt.bift`, commit `020207093134d421cc94df9a72f4720cd38b9f59`, pH 7.5, $I \approx 0.150\text{ M}$):
 
    Weighted Guinier fits ($q \in [0.10, q_{\max}]\text{ nm}^{-1}$):
 
    | $q$ range ($\mathrm{nm}^{-1}$) | Points | $R_g^{\mathrm{exp}}$ (nm) | $q_{\max} R_g$ | $\chi^2_{\mathrm{red}}$ |
    |---|---:|---:|---:|---:|
-| [0.10, 0.70] | 128 | 1.3950 ± 0.0129 | 0.98 | 0.88 |
-| [0.10, 0.80] | 149 | 1.3668 ± 0.0093 | 1.09 | 0.93 |
-| [0.10, 0.90] | 170 | 1.3540 ± 0.0070 | 1.22 | 0.94 |
-| [0.10, 1.00] | 192 | 1.3331 ± 0.0055 | 1.33 | 1.05 |
+   | [0.10, 0.70] | 128 | 1.3950 ± 0.0129 | 0.98 | 0.88 |
+   | [0.10, 0.80] | 149 | 1.3668 ± 0.0093 | 1.09 | 0.93 |
+   | [0.10, 0.90] | 170 | 1.3540 ± 0.0070 | 1.22 | 0.94 |
+   | [0.10, 1.00] | 192 | 1.3331 ± 0.0055 | 1.33 | 1.05 |
 
-   - Fixed CALVADOS2 at the matching condition (`Hst5`, pH 7.5, $I = 0.150\text{ M}$, 293 K; $Q = +4.9711$): **$R_g = 1.3419 \pm 0.0039\text{ nm}$**, within `0.012–0.025 nm` (`0.9%–1.8%`) of the $q_{\max} = 0.80$–$0.90\text{ nm}^{-1}$ Guinier fits (`0.053 nm` / `3.8%` below `qmax = 0.70 nm^-1`). Note that the original buggy pH 7.0 `I = 0.150 M` result (`1.3803 nm`) appeared *artificially closer* to `1.38 nm` due to error cancellation between the inverted C-terminus (`+1.0 e`), lowered `K/A` stickiness, and pH 7.0 vs. 7.5 histidine ionization (`7` His residues).
+   - Because `Hst5` at `(293 K, 0.15 M, pH 7.5)` is included in the CALVADOS2 training set (Table 1 of `doi:10.12688/openreseurope.14967.2`), this agreement is an **in-sample consistency check**, not an independent out-of-sample test. Fixed CALVADOS2 at the matching condition (`Hst5`, pH 7.5, $I = 0.150\text{ M}$, 293 K; $Q = +4.9711$) gives **$R_g = 1.3419 \pm 0.0039\text{ nm}$**: `−0.038 nm` (`−2.8%`, `−0.76σ` combined) relative to the Table 1 value `1.38 ± 0.05 nm`, and within `0.012–0.025 nm` (`0.9%–1.8%`) of the $q_{\max} = 0.80$–$0.90\text{ nm}^{-1}$ Guinier fits (`0.053 nm` / `3.8%` below `qmax = 0.70 nm^-1`; `+0.009 nm` / `+0.7%` above `qmax = 1.00 nm^-1`). Note that the original buggy pH 7.0 `I = 0.150 M` result (`1.3803 nm`) appeared *artificially closer* to `1.38 nm` due to error cancellation between the inverted C-terminus (`+1.0 e`), lowered `K/A` stickiness, and pH 7.0 vs. 7.5 histidine ionization (`7` His residues).
 
-2. **$\alpha$-Synuclein at neutral pH vs. pH 3.0 (`Uversky, Li & Fink 2001`, *J. Biol. Chem.* 276:10737–10744):**
-   - Neutral pH: experiment reports $R_g = 4.0 \pm 0.1\text{ nm}$ (`40 ± 1 Å`). Fixed CALVADOS2 at pH 7.4, 293 K, $I = 0.150\text{ M}$ gives **$3.6684 \pm 0.0742\text{ nm}$** ($-8.3\%$, close to the model's general accuracy below). At low salt ($I = 0.010\text{ M}$), N–C charge-asymmetry attraction compacts `aSyn` to `2.889 ± 0.102 nm` ($\nu = 0.354$); screening with salt expands it monotonically to `3.740 ± 0.030 nm` at $0.500\text{ M}$.
-   - **pH 3.0 failure mode:** experiment reports strong compaction to $R_g = 3.0 \pm 0.1\text{ nm}$ (`30 ± 1 Å`). Fixed-pKa Henderson–Hasselbalch CALVADOS2 predicts the **opposite direction** (**`3.69–4.10 nm`** at `Q = +14.803`, expanding with decreasing salt), because uniform repulsion from protonated `15 K + 1 H + N-term` lacks site-specific $\mathrm{p}K_a$ shifts, secondary-structure propensity, and molten-globule hydrophobic collapse.
+2. **$\alpha$-Synuclein (`αSyn`) — in-sample consistency check at neutral pH vs. pH 3.0 failure mode:**
+   - **Neutral pH (in-sample consistency check):** `αSyn` at `(293 K, c_s = 0.2 M, pH 7.4, Rg = 3.55 ± 0.1 nm)` is **also in the CALVADOS2 training set** (Table 1 of Tesei & Lindorff-Larsen 2023, `doi:10.12688/openreseurope.14967.2`, ref. 59 [Ahmed et al. 2021]). A separate earlier literature study (`Uversky, Li & Fink 2001`, *J. Biol. Chem.* 276:10737–10744) reports `Rg = 4.0 ± 0.1 nm` (`40 ± 1 Å`). Fixed CALVADOS2 at pH 7.4, 293 K, $I = 0.150\text{ M}$ (closest simulated ionic strength to $0.2\text{ M}$; $0.500\text{ M}$ gives $3.7404 \pm 0.0305\text{ nm}$) yields **$3.6684 \pm 0.0742\text{ nm}$** — **`+0.118 nm` (`+3.3%`, `+0.95σ` combined) vs. the Table 1 training-set value `3.55 ± 0.1 nm`**, and **`−0.332 nm` (`−8.3%`) vs. the Uversky et al. (2001) value `4.0 ± 0.1 nm`**. Because `αSyn` is in the CALVADOS2 training set, the neutral-pH agreement is an **in-sample consistency check**, not an independent test. At low salt ($I = 0.010\text{ M}$), N–C charge-asymmetry attraction compacts `aSyn` to `2.889 ± 0.102 nm` ($\nu = 0.354$); screening with salt expands it monotonically to `3.740 ± 0.030 nm` at $0.500\text{ M}$.
+   - **pH 3.0 failure mode:** `Uversky, Li & Fink (2001)` reports strong compaction to $R_g = 3.0 \pm 0.1\text{ nm}$ (`30 ± 1 Å`). Fixed-pKa Henderson–Hasselbalch CALVADOS2 predicts the **opposite direction** (**`3.69–4.10 nm`** at `Q = +14.803`, expanding with decreasing salt), because uniform repulsion from protonated `15 K + 1 H + N-term` lacks site-specific $\mathrm{p}K_a$ shifts, secondary-structure propensity, and molten-globule hydrophobic collapse.
 
-3. **CALVADOS2 proteome-scale benchmark (`Tesei et al. 2024`, *Nature*, `doi:10.1038/s41586-023-07004-5`; `KULL-Centre/_2023_Tesei_IDRome`, `md_simulations/data/tests/rg_test_data.csv`, commit `9beeb94b09b753a47375905ff8e4cb715092c7ae`):**
-   - Independently computed across all 65 held-out proteins: median $|\Delta R_g / R_g^{\mathrm{exp}}| = 6.35\%$, mean $= 8.44\%$, $\mathrm{RMSE} = 0.407\text{ nm}$, Pearson $r = 0.9401$, reduced $\chi^2 = 76.02$. Our `aSyn` (pH 7.4, `I = 0.150 M`, $-8.3\%$) and `Hst5` (pH 7.5, `I = 0.150 M`, $-1.8\%$) residuals sit squarely inside this published envelope.
+3. **Separate literature context — CALVADOS2 proteome-scale benchmark (`Tesei et al. 2024`, *Nature*, `doi:10.1038/s41586-023-07004-5`; `KULL-Centre/_2023_Tesei_IDRome`, `md_simulations/data/tests/rg_test_data.csv`, commit `9beeb94b09b753a47375905ff8e4cb715092c7ae`):**
+   - Independently computed across the 65 held-out proteins in that repository's test table: median $|\Delta R_g / R_g^{\mathrm{exp}}| = 6.35\%$, mean $= 8.44\%$, $\mathrm{RMSE} = 0.407\text{ nm}$, Pearson $r = 0.9401$, reduced $\chi^2 = 76.02$. These figures are cited strictly as **background out-of-sample benchmark context**: `Hst5` and `αSyn` are **not** evaluated against this held-out error distribution as independent tests, because both appear in the CALVADOS2 training set (Table 1 of `doi:10.12688/openreseurope.14967.2`).
 
 4. **Das & Pappu (2013) charge-patterning physics (`PNAS` 110:13392–13397, `doi:10.1073/pnas.1304749110`):**
    - Across `EK50` ($\kappa \in [0.020, 1.000]$, `Q = -0.067`), low-salt ($I = 0.010\text{ M}$) $R_g$ drops from `2.237 ± 0.015 nm` ($\nu = 0.613$, $\langle R_{ee}^2\rangle/\langle R_g^2\rangle = 6.34$) to `1.340 ± 0.016 nm` (hairpin collapse, $\langle R_{ee}^2\rangle/\langle R_g^2\rangle = 3.08$), while high salt ($0.500\text{ M}$) screens the diblock attraction and expands $\kappa = 1.000$ to `1.722 ± 0.013 nm`.
@@ -191,6 +191,7 @@ Across the 63 non-blow-up conditions: median $|\Delta R_g / R_g^{\mathrm{orig}}|
 
 ## 8. Honest Scope Limits
 
+- **In-sample status of `Hst5` and `αSyn`:** Both `Hst5` (293 K, 0.15 M, pH 7.5, $R_g = 1.38 \pm 0.05\text{ nm}$) and `αSyn` (293 K, 0.2 M, pH 7.4, $R_g = 3.55 \pm 0.1\text{ nm}$) are in the CALVADOS2 training set (Table 1 of Tesei & Lindorff-Larsen 2023, `doi:10.12688/openreseurope.14967.2`), so their neutral-pH comparisons are in-sample consistency checks rather than independent out-of-sample tests.
 - **Partial result only:** Tests three protein systems (`aSyn`, `Hst5`, `EK50` patterning series) under a single residue-level implicit-solvent model; does not resolve `PC-789` broadly across folded–disordered multidomain proteins, post-translational modifications, NMR chemical shifts/PREs/RDCs, or explicit-solvent water/ion-specific effects.
 - **Finite production length in the fixed rerun:** `aSyn` (`40 ns/condition`) and `EK50` (`32 ns/condition`) have replica SEs `0.003–0.102 nm` (compared with `0.0001–0.0025 nm` in the much longer original run); this accounts for the small non-monotonic fluctuation in `aSyn pH 3.0` between `I = 0.150 M` (`3.692 ± 0.037 nm`) and `I = 0.500 M` (`3.777 ± 0.053 nm`).
 - **Apparent negative $\nu_{\mathrm{fit}}$ on segregated hairpins:** For `EK50` $\kappa = 1.000$ at $I = 0.010$–$0.050\text{ M}$, the `E25–K25` hairpin bends back so $R_{ij}$ turns over before $|i-j| = 45$, making a naive power-law fit over $5 \le |i-j| \le 45$ negative (`-0.041`, `-0.028`).
@@ -199,5 +200,20 @@ Across the 63 non-blow-up conditions: median $|\Delta R_g / R_g^{\mathrm{orig}}|
 - **Direct SAXS $I(q)$ forward model not fitted:** Only Debye form factor $P(q)$ of $C_\alpha$ beads (without hydration-layer scattering or residue form factors) is computed; comparisons to `saxs_293K.txt.bift` use weighted Guinier $R_g$.
 
 ## 9. Verification & Reproducibility
+
+### Building `data/solve_fixed.cpp.gz` (GCC 13 and GCC 14+)
+
+The stored results (`data/results_fixed_0.json.gz`–`data/results_fixed_15.json.gz`) and `data/convergence_checks.json.gz` were compiled on NERSC Perlmutter (x86-64, AMD EPYC 7713) with **`g++ (SUSE Linux) 14.3.0`** (`gcc-native/14`). Use the following portable build command on both GCC 13 and GCC 14+:
+
+```bash
+g++ -O3 -march=native -fno-tree-vectorize -fopenmp -std=c++17 solve_fixed.cpp -o solve_fixed
+```
+
+**Why `-fno-tree-vectorize` is required on GCC 13 (and safe on GCC 14+):**
+- Line 113 of `solve_fixed.cpp` guards the harmonic bond loop with `_Pragma("GCC novector")` to work around a GCC auto-vectorizer miscompilation of the adjacent-bead force update (`F[3*(i+1)+a] += ...; F[3*i+a] -= ...`). GCC supports `novector` only starting in **GCC 14**.
+- Without `-fno-tree-vectorize`, **GCC 13.2.1** (`gcc-native/13.2`, x86-64 AMD EPYC 7713) ignores the pragma and reproduces the miscompilation (`max|F_fd - F| = 7.042e+15`, `NVE drift = 1.023e+49 kJ/mol`, and an `Hst5` smoke run aborts with `FATAL numerical instability: U=1.530e+39 rg=1.476e+17 Tkin=3.681e+40 (T=293.0)`, exit code 2). Stripping `_Pragma("GCC novector")` on GCC 14.3.0 produces the exact same `7.042e+15` failure; ASan+UBSan (`-O1 -g -fsanitize=address,undefined`) on GCC 14.3.0 reports zero undefined-behavior or memory errors.
+- Adding `-fno-tree-vectorize` restores `max|F_fd - F| = 5.105e-08` (`rel = 1.554e-10`) and `NVE drift = 3.460e-03 kJ/mol` (`E0 = 122.726 kJ/mol`) on both **GCC 13.2.1** and **GCC 14.3.0**, runs `Hst5` cleanly on GCC 13.2.1 (`0` overflows), and produces **byte-identical** `Hst5` smoke-run JSON output to the stored-results build on GCC 14.3.0. (Line 10 of `data/solve_fixed.cpp.gz` retains its original build comment without `-fno-tree-vectorize` so the archived source stays byte-identical to the stored-results build, SHA-256 `7754b67edb76b2dffc9a43313a6a4c12f9e4c643ae9a09be61a4890df6c2e18f`. Note that GCC 12.3.0 fails to compile line 333 due to missing `#include <tuple>`, so GCC 13+ with `-fno-tree-vectorize` is the verified build range.)
+
+### Verifier
 
 Run `PYTHONDONTWRITEBYTECODE=1 bash verify.sh` (pure Python 3 stdlib, compatible with Python 3.6+). It verifies all 36 SHA-256 entries in `data/manifest.json`, parses `LAM`/`SIG`/`MAS`/C-term expressions directly from `data/solve.cpp.gz` and `data/solve_fixed.cpp.gz`, checks Debye/Bjerrum lengths, Henderson–Hasselbalch charges, Das–Pappu $\kappa$, the Leimkuhler–Matthews BAOAB kinetic-temperature trace formula, the exact Lagrange identity $\langle R_g^2\rangle = N^{-2} \sum_{s=1}^{N-1}(N-s)\langle R_s^2\rangle$, Debye–Guinier small-$q$ scattering, Nygaard (2017) $R_h$, OLS $\nu_{\mathrm{fit}}$, histogram normalization/mean, physical trends, Pesce (2023) SAXS agreement, FD/NVE/init checks, and rejects **`8/8` real-observable tamper tests**. Output (`check_output.txt`, SHA-256 `ced2cce23707601610ea647cd5071f4350592ebd82210443262d06b951d8e481`) is byte-identical across repeated runs.
