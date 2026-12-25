@@ -3,6 +3,8 @@ SOURCE_AUDIT_OK: original LAM (13 C2, 3 C1, 3 ~C1, 1 NONE[I]) + inverted C-term 
 ORIG_AUDIT_OK: clean=63/64, blowups=1/64 (task=15 I=0.050M), max|Tkin-T_LM|=0.080 K
 FIXED_AUDIT_OK: clean=64/64, overflow=0, mean(Tkin-T_LM)=+0.301 K, max|Tkin-T_LM|=4.331 K
 SAXS_CHECK_OK: Hst5(pH7.5,0.15M,293K) Rg=1.3419 nm vs Pesce2023 Guinier 1.3668 nm
+SHIFT_UNCERTAINTY_OK: n=63, <2sigma=19, <3sigma=27, >=3sigma=36, max=-0.2760+/-0.1025 nm (-8.72+/-3.24%, 2.69sigma, not resolved), med=-0.0512+/-0.0153 nm (-2.24+/-0.67%, 3.34sigma [T02 I=0.010]), mean|pct|=2.88+/-0.13%
+EK02_RECONCILE_OK: Sec6(400k,32ns)=2.2374+/-0.0153 nm (-0.0512+/-0.0153 vs orig), Sec5(600k,48ns)=2.2786+/-0.0152 nm (+0.0123+/-0.0228 vs abl-old), diff=+0.0411+/-0.0216 nm (+1.91sigma), ivw_pool_vs_orig=-0.0305+/-0.0108 nm (-2.83sigma) -> unresolved
 FD_NVE_INIT_OK: max|F_fd-F|=5.105e-08, NVE_drift=3.460e-03 kJ/mol, init200_min_r=0.5000 nm
 TAMPER_REJECTED T1_Rg_rms_Lagrange_+5pct: fx[0] I=0.15: Lagrange Rg_rms=3.75642 vs reported=3.94424
 TAMPER_REJECTED T2_Pq0_Guinier_-3pct: fx[0] I=0.15: P(0.05)=0.95869 vs Guinier 0.98824

@@ -373,6 +373,55 @@ def verify_all(w5, fx, solve_w5, solve_fx, conv):
     if not (fx_by_key[(1, 0.01)]["Rg_nm"] < w5_hst501 - 0.05):
         raise ValueError("Expected fixed Hst5 I=0.010 M Rg below original by >0.05 nm")
 
+    # 5b. Combined-SE uncertainty audit across all 63 non-blow-up shifts
+    shifts = []
+    for tid in range(16):
+        for ci in range(4):
+            cw = w5[tid]["conditions"][ci]
+            cf = fx[tid]["conditions"][ci]
+            if tid == 15 and abs(cw["ionic_strength_M"] - 0.05) < 1e-6:
+                continue
+            d = cf["Rg_nm"] - cw["Rg_nm"]
+            se_c = math.sqrt(cw["Rg_sem_nm"] ** 2 + cf["Rg_sem_nm"] ** 2)
+            z = abs(d) / se_c
+            pct = 100.0 * d / cw["Rg_nm"]
+            pct_se = 100.0 * se_c / cw["Rg_nm"]
+            shifts.append((tid, cw["ionic_strength_M"], d, se_c, pct, pct_se, z))
+    n_lt2 = sum(s[6] < 2.0 for s in shifts)
+    n_lt3 = sum(s[6] < 3.0 for s in shifts)
+    n_ge3 = sum(s[6] >= 3.0 for s in shifts)
+    if len(shifts) != 63 or n_lt2 != 19 or n_lt3 != 27 or n_ge3 != 36:
+        raise ValueError(f"Shift resolution counts mismatch: n={len(shifts)}, <2s={n_lt2}, <3s={n_lt3}, >=3s={n_ge3}")
+    by_apct = sorted(shifts, key=lambda s: abs(s[4]))
+    med_s = by_apct[31]
+    max_s = by_apct[-1]
+    mean_apct = sum(abs(s[4]) for s in shifts) / len(shifts)
+    se_mean_pct = math.sqrt(sum(s[5] ** 2 for s in shifts)) / len(shifts)
+
+    # 5c. EK50 (kappa=0.020, I=0.010 M) Section 5 vs Section 6 reconciliation
+    ab_map = {x["case"]: x for x in conv["ablation"]}
+    w2_01 = w5[2]["conditions"][0]
+    f2_01 = fx[2]["conditions"][0]
+    ab_old = ab_map["EK02_I0.010_oldLAM_oldC"]
+    ab_fix = ab_map["EK02_I0.010_newLAM_newC"]
+    s6_prod = f2_01["steps_per_replica"] - f2_01["eq_steps"]
+    if ab_fix["prod"] != 600000 or s6_prod != 400000:
+        raise ValueError(f"Unexpected EK02 prod lengths: sec5={ab_fix['prod']}, sec6={s6_prod}")
+    d_56 = ab_fix["Rg_nm"] - f2_01["Rg_nm"]
+    se_56 = math.sqrt(ab_fix["Rg_sem_nm"] ** 2 + f2_01["Rg_sem_nm"] ** 2)
+    d_ab = ab_fix["Rg_nm"] - ab_old["Rg_nm"]
+    se_ab = math.sqrt(ab_fix["Rg_sem_nm"] ** 2 + ab_old["Rg_sem_nm"] ** 2)
+    d_s6 = f2_01["Rg_nm"] - w2_01["Rg_nm"]
+    se_s6 = math.sqrt(f2_01["Rg_sem_nm"] ** 2 + w2_01["Rg_sem_nm"] ** 2)
+    wf_ = 1.0 / (f2_01["Rg_sem_nm"] ** 2)
+    wa_ = 1.0 / (ab_fix["Rg_sem_nm"] ** 2)
+    pool_rg = (wf_ * f2_01["Rg_nm"] + wa_ * ab_fix["Rg_nm"]) / (wf_ + wa_)
+    pool_se = math.sqrt(1.0 / (wf_ + wa_))
+    d_pool = pool_rg - w2_01["Rg_nm"]
+    se_pool = math.sqrt(pool_se ** 2 + w2_01["Rg_sem_nm"] ** 2)
+    if abs(d_56) / se_56 >= 2.0 or abs(d_ab) / se_ab >= 1.0 or abs(d_pool) / se_pool >= 3.0:
+        raise ValueError("EK02 reconciliation statistics outside expected unresolved bounds")
+
     # 6. Convergence, FD force, NVE, init_chain, SAXS & ablation checks
     check_finite(conv, "convergence_checks")
     fd = conv["force_fd_check"]
@@ -400,6 +449,18 @@ def verify_all(w5, fx, solve_w5, solve_fx, conv):
         "fx_max_abs_Tkin_err_K": max(abs(x) for x in fx_dt),
         "hst5_pH7.5_I0.150_Rg_nm": hst5_75,
         "saxs_Rg_nm": saxs_rg,
+        "shift_n": len(shifts),
+        "shift_lt2": n_lt2,
+        "shift_lt3": n_lt3,
+        "shift_ge3": n_ge3,
+        "shift_max": max_s,
+        "shift_med": med_s,
+        "shift_mean_apct": mean_apct,
+        "shift_mean_apct_se": se_mean_pct,
+        "ek02_s6": (f2_01["Rg_nm"], f2_01["Rg_sem_nm"], d_s6, se_s6),
+        "ek02_s5": (ab_fix["Rg_nm"], ab_fix["Rg_sem_nm"], d_ab, se_ab),
+        "ek02_56": (d_56, se_56, d_56 / se_56),
+        "ek02_pool": (d_pool, se_pool, d_pool / se_pool),
     }
 
 
@@ -430,6 +491,21 @@ def main():
     print(f"ORIG_AUDIT_OK: clean={stats['w5_clean']}/64, blowups={stats['w5_blowups']}/64 (task=15 I=0.050M), max|Tkin-T_LM|={stats['w5_max_abs_Tkin_err_K']:.3f} K")
     print(f"FIXED_AUDIT_OK: clean={stats['fx_clean']}/64, overflow=0, mean(Tkin-T_LM)={stats['fx_mean_Tkin_err_K']:+.3f} K, max|Tkin-T_LM|={stats['fx_max_abs_Tkin_err_K']:.3f} K")
     print(f"SAXS_CHECK_OK: Hst5(pH7.5,0.15M,293K) Rg={stats['hst5_pH7.5_I0.150_Rg_nm']:.4f} nm vs Pesce2023 Guinier {stats['saxs_Rg_nm']:.4f} nm")
+    mx = stats["shift_max"]
+    md = stats["shift_med"]
+    print(
+        f"SHIFT_UNCERTAINTY_OK: n={stats['shift_n']}, <2sigma={stats['shift_lt2']}, <3sigma={stats['shift_lt3']}, "
+        f">=3sigma={stats['shift_ge3']}, max={mx[2]:+.4f}+/-{mx[3]:.4f} nm ({mx[4]:+.2f}+/-{mx[5]:.2f}%, {mx[6]:.2f}sigma, "
+        f"not resolved), med={md[2]:+.4f}+/-{md[3]:.4f} nm ({md[4]:+.2f}+/-{md[5]:.2f}%, {md[6]:.2f}sigma [T{md[0]:02d} I={md[1]:.3f}]), "
+        f"mean|pct|={stats['shift_mean_apct']:.2f}+/-{stats['shift_mean_apct_se']:.2f}%"
+    )
+    e6, e5, e56, ep = stats["ek02_s6"], stats["ek02_s5"], stats["ek02_56"], stats["ek02_pool"]
+    print(
+        f"EK02_RECONCILE_OK: Sec6(400k,32ns)={e6[0]:.4f}+/-{e6[1]:.4f} nm ({e6[2]:+.4f}+/-{e6[3]:.4f} vs orig), "
+        f"Sec5(600k,48ns)={e5[0]:.4f}+/-{e5[1]:.4f} nm ({e5[2]:+.4f}+/-{e5[3]:.4f} vs abl-old), "
+        f"diff={e56[0]:+.4f}+/-{e56[1]:.4f} nm ({e56[2]:+.2f}sigma), "
+        f"ivw_pool_vs_orig={ep[0]:+.4f}+/-{ep[1]:.4f} nm ({ep[2]:+.2f}sigma) -> unresolved"
+    )
     print(f"FD_NVE_INIT_OK: max|F_fd-F|={conv['force_fd_check']['max_abs_err']:.3e}, NVE_drift={conv['nve_drift_50ps_dt5fs_kJmol']['drift_kJmol']:.3e} kJ/mol, init200_min_r={conv['init_chain_aSyn_200_seeds']['min_r_nonbond_nm']:.4f} nm")
 
     # 8 fail-closed tamper tests perturbing real physics observables
